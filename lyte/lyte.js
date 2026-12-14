@@ -89,9 +89,23 @@ ly.play = function(id) {
 	aSt="";
     }
     
+    // keep schema.org microdata: on mobile ly.play() runs on page load and the
+    // innerHTML swap below would otherwise wipe all itemprop's of the VideoObject.
+    mD="";
+    if (tH.hasAttribute("itemscope")) {
+	iP=tH.querySelectorAll("[itemprop]");
+	for (var j = 0; j < iP.length; j += 1) {
+	    mE=d.createElement("meta");
+	    mE.setAttribute("itemprop", iP[j].getAttribute("itemprop"));
+	    mE.setAttribute("content", (iP[j].tagName === "META") ? iP[j].getAttribute("content") : iP[j].textContent);
+	    mD+=mE.outerHTML;
+	}
+    }
+
     tH.innerHTML="<iframe id=\"iF_" + vid + "\" width=\"" + tH.clientWidth*2 + "\" height=\"" + aHgh + "\" src=\""+eU+"autoplay="+aP+"&amp;controls=1&amp;wmode=opaque&amp;rel=0&amp;egm=0&amp;iv_load_policy=3&amp;hd="+hidef+qsa+"\" frameborder=\"0\" style=\"" + aSt + "\" allow="autoplay" allowfullscreen></iframe>"
 
     if(typeof tH.firstChild.getAttribute('kabl')=="string") tH.innerHTML="Please check Karma Blocker's config.";
+    if (mD !== "") tH.insertAdjacentHTML("beforeend", "<div>"+mD+"</div>");
 
     if (aP==0){window.addEventListener("orientationchange", function() {d.getElementById(id).width=d.getElementById(id).parentNode.clientWidth;}, false);}
 }
