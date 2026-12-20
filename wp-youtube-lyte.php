@@ -110,6 +110,14 @@ function lyte_settings_enforcer() {
 }
 add_action( 'after_setup_theme', 'lyte_settings_enforcer' );
 
+/** is this iframe taller than it is wide (i.e. a YouTube Short)? percentages are ignored. */
+function lyte_is_portrait_iframe( $iframe ) {
+    if ( preg_match( '/\swidth=["\']?(\d+)(?![\d%])/i', $iframe, $width ) && preg_match( '/\sheight=["\']?(\d+)(?![\d%])/i', $iframe, $height ) ) {
+        return (int) $height[1] > (int) $width[1];
+    }
+    return false;
+}
+
 function lyte_parse( $the_content, $doExcerpt = false ) {
     /** bail if AMP or if LYTE feed disabled and is_feed */
     if ( is_amp() || ( apply_filters( 'lyte_filter_dofeed', true ) === false && is_feed() ) ) { 
@@ -130,8 +138,9 @@ function lyte_parse( $the_content, $doExcerpt = false ) {
         if ( apply_filters( 'lyte_eats_yframes', true ) && preg_match_all( '#<iframe(?:[^<]*)?\ssrc=["|\'](?:http(?:s)?:)?\/\/www\.youtube(?:-nocookie)?\.com\/embed\/(.*)["|\'](?:.*)><\/iframe>#Usm', $the_content, $matches, PREG_SET_ORDER ) ) {
             foreach ( $matches as $match ) {
                 if ( strpos( $match[1], 'videoseries' ) === false) {
-                    $the_content = str_replace( $match[0], 'httpv://youtu.be/'.$match[1], $the_content );
-                    // here be the "shorts" check, comparing width with height
+                    // a portrait iframe is a YouTube Short, flag it so the player can be rendered in portrait.
+                    $short_flag  = lyte_is_portrait_iframe( $match[0] ) ? '#short=1' : '';
+                    $the_content = str_replace( $match[0], 'httpv://youtu.be/' . $match[1] . $short_flag, $the_content );
                 } else {
                     $the_content = str_replace( $match[0], 'httpv://youtube.com/playlist?list=' . str_replace( 'videoseries?list=', '', $match[1] ), $the_content );
                 }
@@ -154,7 +163,7 @@ function lyte_parse( $the_content, $doExcerpt = false ) {
         $hidefClass    = ( $lyteSettings['hidef'] === '1') ? ' hidef' : '';
         $postID        = get_the_ID();
         $toCache_index = array();
-        $lytes_regexp  = '/(?:<p>)?http(v|a):\/\/([a-zA-Z0-9\-\_]+\.|)(youtube|youtu)(\.com|\.be)\/(((watch(\?v\=|\/v\/)|.+?v\=|)([a-zA-Z0-9\-\_]{11}))|(playlist\?list\=([a-zA-Z0-9\-\_]*)))([^\s<]*)(<?:\/p>)?/';
+        $lytes_regexp  = '/(?:<p>)?http(v|a):\/\/([a-zA-Z0-9\-\_]+\.|)(youtube|youtu)(\.com|\.be)\/(((watch(\?v\=|\/v\/)|shorts\/|.+?v\=|)([a-zA-Z0-9\-\_]{11}))|(playlist\?list\=([a-zA-Z0-9\-\_]*)))([^\s<]*)(<?:\/p>)?/';
 
         preg_match_all( $lytes_regexp, $the_content, $matches, PREG_SET_ORDER );
 
@@ -218,6 +227,14 @@ function lyte_parse( $the_content, $doExcerpt = false ) {
             } else {
                 $lyteSettings[2] = $lyteSettings['sizeArray'][$lyteSettings['selSize']]['w'];
                 $lyteSettings[3] = $lyteSettings['sizeArray'][$lyteSettings['selSize']]['h'];
+            }
+
+            // YouTube Short (a /shorts/ link or flagged by the iframe check): swap width and height
+            // (e.g. 640x360 becomes 360x640), CSS does the rest.
+            $shortClass = '';
+            if ( $match[1] !== 'a' && ( $match[7] === 'shorts/' || strpos( $match[12], 'short=1' ) !== false ) ) {
+                $shortClass = ' short';
+                list( $lyteSettings[2], $lyteSettings[3] ) = array( $lyteSettings[3], $lyteSettings[2] );
             }
 
             if ( $match[1] !== 'a' ) {
@@ -342,7 +359,7 @@ function lyte_parse( $the_content, $doExcerpt = false ) {
             if ( $audio === true ) {
                 $wrapper = '<div class="lyte-wrapper-audio"' . $_this_title_tag . ' style="width:' . $lyteSettings[2] . 'px;max-width:100%;overflow:hidden;height:38px;' . $lyteSettings['pos'] . '">';
             } else {
-                $wrapper = '<div class="lyte-wrapper' . $lyteSettings['ratioClass'] . '"' . $_this_title_tag . ' style="width:' . $lyteSettings[2] . 'px;max-width:100%;' . $lyteSettings['pos'] . '">';
+                $wrapper = '<div class="lyte-wrapper' . $lyteSettings['ratioClass'] . $shortClass . '"' . $_this_title_tag . ' style="width:' . $lyteSettings[2] . 'px;max-width:100%;' . $lyteSettings['pos'] . '">';
             }
 
             // do we have usable microdata fiels from the YT API, if not no microdata below.
@@ -579,7 +596,7 @@ function lyte_initer() {
 /* actual initialization */
 function lyte_init( $echo = true ) {
     global $lyteSettings;
-    $lyte_css = '.lyte-wrapper-audio div, .lyte-wrapper div {margin:0px; overflow:hidden;} .lyte,.lyMe{position:relative;padding-bottom:56.25%;height:0;overflow:hidden;background-color:#777;} .fourthree .lyMe, .fourthree .lyte {padding-bottom:75%;} .lidget{margin-bottom:5px;} .lidget .lyte, .widget .lyMe {padding-bottom:0!important;height:100%!important;} .lyte-wrapper-audio .lyte{height:38px!important;overflow:hidden;padding:0!important} .lyMe iframe, .lyte iframe,.lyte .pL{position:absolute !important;top:0;left:0;width:100%;height:100%!important;background:no-repeat scroll center #000;background-size:cover;cursor:pointer} .tC{left:0;position:absolute;top:0;width:100%} .tC{background-image:linear-gradient(to bottom,rgba(0,0,0,0.6),rgba(0,0,0,0))} .tT{color:#FFF;font-family:Roboto,sans-serif;font-size:16px;height:auto;text-align:left;padding:5px 10px 50px 10px} button.play{border:none;transition:none;background:no-repeat scroll 0 0 transparent;width:88px;height:63px;position:absolute;left:43%;left:calc(50% - 44px);left:-webkit-calc(50% - 44px);top:38%;top:calc(50% - 31px);top:-webkit-calc(50% - 31px);} .widget .play {top:30%;top:calc(45% - 31px);top:-webkit-calc(45% - 31px);transform:scale(0.6);-webkit-transform:scale(0.6);-ms-transform:scale(0.6);} .lyte:hover .play, .lyte .play:focus{background-position:0 -65px;} .lyte-audio .pL{max-height:38px!important} .lyte-audio iframe{height:438px!important} .lyte .ctrl{background:repeat scroll 0 -220px rgba(0,0,0,0.3);width:100%;height:40px;bottom:0px;left:0;position:absolute;} .lyte-wrapper .ctrl{display:none}.Lctrl{background:no-repeat scroll 0 -137px transparent;width:158px;height:40px;bottom:0;left:0;position:absolute} .Rctrl{background:no-repeat scroll -42px -179px transparent;width:117px;height:40px;bottom:0;right:0;position:absolute;padding-right:10px;}.lyte-audio .play{display:none}.lyte-audio .ctrl{background-color:rgba(0,0,0,1)}.lyte .hidden{display:none} .lyte-align.aligncenter{display:flex;flex-direction:column;align-items:center}.lyte-align.alignwide > *{width:auto !important}.lyte-align.alignfull > *{width:auto !important}';
+    $lyte_css = '.lyte-wrapper-audio div, .lyte-wrapper div {margin:0px; overflow:hidden;} .lyte,.lyMe{position:relative;padding-bottom:56.25%;height:0;overflow:hidden;background-color:#777;} .fourthree .lyMe, .fourthree .lyte {padding-bottom:75%;} .short .lyMe, .short .lyte {padding-bottom:177.78%;} .lidget{margin-bottom:5px;} .lidget .lyte, .widget .lyMe {padding-bottom:0!important;height:100%!important;} .lyte-wrapper-audio .lyte{height:38px!important;overflow:hidden;padding:0!important} .lyMe iframe, .lyte iframe,.lyte .pL{position:absolute !important;top:0;left:0;width:100%;height:100%!important;background:no-repeat scroll center #000;background-size:cover;cursor:pointer} .tC{left:0;position:absolute;top:0;width:100%} .tC{background-image:linear-gradient(to bottom,rgba(0,0,0,0.6),rgba(0,0,0,0))} .tT{color:#FFF;font-family:Roboto,sans-serif;font-size:16px;height:auto;text-align:left;padding:5px 10px 50px 10px} button.play{border:none;transition:none;background:no-repeat scroll 0 0 transparent;width:88px;height:63px;position:absolute;left:43%;left:calc(50% - 44px);left:-webkit-calc(50% - 44px);top:38%;top:calc(50% - 31px);top:-webkit-calc(50% - 31px);} .widget .play {top:30%;top:calc(45% - 31px);top:-webkit-calc(45% - 31px);transform:scale(0.6);-webkit-transform:scale(0.6);-ms-transform:scale(0.6);} .lyte:hover .play, .lyte .play:focus{background-position:0 -65px;} .lyte-audio .pL{max-height:38px!important} .lyte-audio iframe{height:438px!important} .lyte .ctrl{background:repeat scroll 0 -220px rgba(0,0,0,0.3);width:100%;height:40px;bottom:0px;left:0;position:absolute;} .lyte-wrapper .ctrl{display:none}.Lctrl{background:no-repeat scroll 0 -137px transparent;width:158px;height:40px;bottom:0;left:0;position:absolute} .Rctrl{background:no-repeat scroll -42px -179px transparent;width:117px;height:40px;bottom:0;right:0;position:absolute;padding-right:10px;}.lyte-audio .play{display:none}.lyte-audio .ctrl{background-color:rgba(0,0,0,1)}.lyte .hidden{display:none} .lyte-align.aligncenter{display:flex;flex-direction:column;align-items:center}.lyte-align.alignwide > *{width:auto !important}.lyte-align.alignfull > *{width:auto !important} .wp-block-embed-youtube .wp-block-embed__wrapper:has(div.lyte-wrapper)::before{padding-top:unset;}';
     
     // by default show lyte vid on mobile (requiring user clicking play two times)
     // but can be overruled by this filter
@@ -791,10 +808,10 @@ function lyte_prepare( $the_content ) {
     // do the most of the greedy part early.
     if ( get_option( 'lyte_greedy', '1' ) === '1' && strpos( $the_content, 'youtu' ) !== false ) {
         $prep_replas = array();
-        // fixme: tells don't work on youtu.be short URL's
         // so replace //youtu.be/ with //youtube.com/watch?v= but not for playlists (but those don't have short URL's?)
-        $prep_replas['list'] = array( 'tell' => '/playlist?list=', 'regex' => '#^((?:<p>)?https?:\/\/(?:www.)?youtu(?:be.com|.be)\/(?:playlist\?list=))?.*$#m', 'replace' => 'httpv://www.youtube.com/playlist?list=' );
-        $prep_replas['vid']  = array( 'tell' => '/watch?v=', 'regex' => '#^((?:<p>)?https?:\/\/(?:www.)?youtu(?:be.com|.be)\/(?:watch\?v=))?.*$#m', 'replace' => 'httpv://www.youtube.com/watch?v=' );
+        $prep_replas['list']  = array( 'tell' => '/playlist?list=', 'regex' => '#^((?:<p>)?https?:\/\/(?:www.)?youtu(?:be.com|.be)\/(?:playlist\?list=))?.*$#m', 'replace' => 'httpv://www.youtube.com/playlist?list=' );
+        $prep_replas['vid']   = array( 'tell' => '/watch?v=', 'regex' => '#^((?:<p>)?https?:\/\/(?:www.)?youtu(?:be.com|.be)\/(?:watch\?v=))?.*$#m', 'replace' => 'httpv://www.youtube.com/watch?v=' );
+        $prep_replas['short'] = array( 'tell' => '/shorts/', 'regex' => '#^((?:<p>)?https?:\/\/(?:www.)?youtu(?:be.com|.be)\/(?:shorts\/))?.*$#m', 'replace' => 'httpv://www.youtube.com/shorts/' );
 
         foreach ( $prep_replas as $prep_repla ) {
             if ( false !== strpos( $the_content, $prep_repla['tell'] ) && preg_match_all( $prep_repla['regex'], $the_content, $vids, PREG_SET_ORDER ) ) {
