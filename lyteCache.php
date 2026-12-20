@@ -109,7 +109,7 @@ if ( $thumbContents != '') {
 }
 
 function lyte_output_image( $thumbContents, $contentType = 'image/jpeg' ) {
-    global $lyte_thumb_error, $lyte_thumb_report_err;
+    global $lyte_thumb_error, $lyte_thumb_report_err, $localThumb;
 
     if ( $lyte_thumb_error !== '' && $lyte_thumb_report_err ) {
         header('X-lyte-error:  '.$lyte_thumb_error);
@@ -214,7 +214,7 @@ function get_origThumbURL() {
 
     // get thumbnail-url from request.
     if ( array_key_exists( 'origThumbUrl', $_GET ) && $_GET['origThumbUrl'] !== '' && 0 === strpos( $_GET['origThumbUrl'], 'https://' ) && false !== filter_var( $_GET['origThumbUrl'], FILTER_VALIDATE_URL, FILTER_FLAG_PATH_REQUIRED ) ) {
-        $origThumbURL = urldecode( $_GET['origThumbUrl'] );
+        $origThumbURL = $_GET['origThumbUrl'];
     } else {
         $invalid = true;
     }
@@ -224,6 +224,12 @@ function get_origThumbURL() {
 
     // make sure the thumbnail-domain is for youtube.
     $origThumbDomain = $origThumbURL_parts['host'];
+    
+    // thumbnail URLs never have a backslash or credentials (user:pass@), browsers and parse_url() disagree on the host of such URLs.
+    if ( false !== strpos( $origThumbURL, '\\' ) || isset( $origThumbURL_parts['user'] ) || isset( $origThumbURL_parts['pass'] ) ) {
+        $invalid = true;
+    }
+    
     if ( ! $invalid ) {
         $_needle_ok = false;
         foreach( array( 'ytimg.com','youtube.com','youtu.be' ) as $_needle ) {
