@@ -5,8 +5,8 @@ Donate link: http://blog.futtta.be/2013/10/21/do-not-donate-to-me/
 License: GPLv3
 License URI: [https://www.gnu.org/licenses/gpl-3.0.html](https://www.gnu.org/licenses/gpl-3.0.html)
 Requires at least: 6.0
-Tested up to: 7.0
-Stable tag: 1.7.32
+Tested up to: 7.2
+Stable tag: 1.8.0
 
 High performance YouTube video, playlist and audio-only embeds which don't slow down your blog and offer optimal accessibility.
 
@@ -144,6 +144,14 @@ Just tell me, I like the feedback! Use the [Contact-page on my blog](http://blog
 * [Rate my plugin on wordpress.org](http://wordpress.org/extend/plugins/wp-youtube-lyte/)
 
 == Changelog ==
+
+= 1.8.0 =
+* support for YouTube shorts (finally)
+* microdata now remains visible to Google (and others) on mobile as well (contributed by @Cooluck, big thanks!)
+* improvements to local thumbnail caching
+* Add vid title to the iframe as proposed by Mano.
+* added Aria-label to the play button
+* confirmed working with WordPress 7.2
 
 = 1.7.32 =
 * override some theme that add a border and/ or a transition to a button
