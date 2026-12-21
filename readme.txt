@@ -138,6 +138,9 @@ This will have WP YouTube Lyte set (in JavaScript in the HTML) and check (in the
 = I found a bug/ I would like a feature to be added! =
 Just tell me, I like the feedback! Use the [Contact-page on my blog](http://blog.futtta.be/contact/), [leave a comment in a post about wp-youtube-lyte](http://blog.futtta.be/tag/wp-youtube-lyte/) or [create a new topic on the wordpress.org forum](http://wordpress.org/tags/wp-youtube-lyte?forum_id=10#postform).
 
+= Can I change the position of the disclaimer to be an overlay above the video =
+Yes, see [this blogpost](https://blog.futtta.be/2026/12/21/how-to-change-wp-youtube-lyte-disclaimer-into-an-overlay/) with example CSS.
+
 = How you can help =
 * Tell me about bugs you think you've found and if you can't find any, [confirm it works with your version of WP on wordpress.org](http://wordpress.org/extend/plugins/wp-youtube-lyte/)
 * Ask me for a feature you would like to see added
