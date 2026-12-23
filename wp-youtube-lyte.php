@@ -524,6 +524,12 @@ function lyte_get_YT_resp( $vid, $playlist=false, $cachekey='', $apiTestKey='', 
                         return $yt_error;
                     }
                 } else {
+                    // make sure every key exists in the array to begin with.
+                    foreach ( array( 'title', 'thumbUrl', 'HQthumbUrl', 'dateField', 'duration', 'description', 'captions_data' ) as $key ) {
+                        $_thisLyte[$key] = '';
+                    }
+                    
+                    // get data from YT API response.
                     if ($playlist) {
                         $_thisLyte['title']         = 'Playlist: ' . esc_attr( sanitize_text_field( @$yt_resp_array['items'][0]['snippet']['title'] ) );
                         $_thisLyte['thumbUrl']      = esc_url(@$yt_resp_array['items'][0]['snippet']['thumbnails']['high']['url']);
@@ -544,7 +550,7 @@ function lyte_get_YT_resp( $vid, $playlist=false, $cachekey='', $apiTestKey='', 
                 }
 
                 // try to ensure description is never empty to avoid Google structured data test tool complaining about it missing.
-                if ( array_key_exists( 'title', $_thisLyte ) && ( ! array_key_exists( 'description', $_thisLyte ) || empty( $_thisLyte['description'] ) ) ) {
+                if ( ! empty( $_thisLyte['title'] ) && empty( $_thisLyte['description'] ) ) {
                     $_thisLyte['description'] = $_thisLyte['title'];
                 }
                 $_thisLyte['description'] = apply_filters( 'lyte_ytapi_description', $_thisLyte['description'] );
@@ -576,11 +582,7 @@ function lyte_get_YT_resp( $vid, $playlist=false, $cachekey='', $apiTestKey='', 
             }
         }
     }
-    foreach ( array( 'title', 'thumbUrl', 'HQthumbUrl', 'dateField', 'duration', 'description', 'captions_data' ) as $key ) {
-            if ( ! array_key_exists( $key, $_thisLyte ) ) {
-                    $_thisLyte[$key] = '';
-            }
-    }
+
     return $_thisLyte;
 }
 
